@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle outer gold accent line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#f59e0b"
+        android:strokeWidth="2"
+        android:pathData="M 54,24 A 30,30 0 1,1 53.9,24" />
+    <!-- Ledger Vault/Icon background -->
+    <path
+        android:fillColor="#1e293b"
+        android:pathData="M 40,32 L 68,32 A 4,4 0 0,1 72,36 L 72,68 A 4,4 0 0,1 68,72 L 40,72 A 4,4 0 0,1 36,68 L 36,36 A 4,4 0 0,1 40,32 Z" />
+    <!-- Gold Dollar / Ledger Line details -->
+    <path
+        android:fillColor="#f59e0b"
+        android:pathData="M 42,40 C 42,39 43,38 45,38 L 63,38 C 65,38 66,39 66,40 L 66,46 C 66,47 65,48 63,48 L 45,48 C 43,48 42,47 42,40 Z" />
+    <!-- White lines for ledger items -->
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M 42,54 H 66 V 56 H 42 Z M 42,60 H 58 V 62 H 42 Z M 42,66 H 62 V 68 H 42 Z" />
+</vector>

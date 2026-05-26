@@ -1,0 +1,8 @@
+{
+  "name": "Madhu's Finance",
+  "description": "A premium personal financial ledger connected directly to a PocketBase backend with precise cash-flow constraints.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
