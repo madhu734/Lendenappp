@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -108,18 +109,16 @@ private fun LedgerStatus(state: LedgerUiState) {
 @Composable
 private fun SignIn(state: LedgerUiState, viewModel: LedgerViewModel) {
     var email by rememberSaveable { mutableStateOf("") }
-    var code by rememberSaveable { mutableStateOf("") }
-    if (state.otpRequested) {
-        OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text("Email code") },
-            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-        Button(enabled = !state.loading && code.length == 6, onClick = { viewModel.confirmCode(code) }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
-        TextButton(enabled = !state.loading, onClick = { code = ""; viewModel.resetCode() }) { Text("Change email or get a new code") }
-    } else {
-        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-        Button(enabled = !state.loading && email.contains("@"), onClick = { viewModel.requestCode(email) },
-            modifier = Modifier.fillMaxWidth()) { Text("Send sign-in code") }
-    }
+    var password by remember { mutableStateOf("") }
+    OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true,
+        enabled = !state.loading, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(password, { password = it }, label = { Text("Password") }, singleLine = true,
+        enabled = !state.loading, visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
+    Button(enabled = !state.loading && email.contains("@") && password.isNotEmpty(),
+        onClick = { viewModel.signIn(email, password) { password = "" } },
+        modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
 }
 
 @Composable

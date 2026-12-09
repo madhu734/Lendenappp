@@ -1,6 +1,6 @@
 # Lenden for Android
 
-Lenden is a personal expense and debt ledger. Sign in with the same owner email you use on the [Lenden website](https://lenden.tmadhu.me). The resizable Lenden home-screen widget shows a summary and opens Quick Entry when you tap **+ Expense**.
+Lenden is a personal expense and debt ledger. Sign in with the same owner email and password you use on the [Lenden website](https://lenden.tmadhu.me). You can change your password on the website. The resizable Lenden home-screen widget shows a summary and opens Quick Entry when you tap **+ Expense**.
 
 ## Local builds
 

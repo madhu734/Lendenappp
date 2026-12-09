@@ -80,13 +80,9 @@ class LedgerRepository(private val context: Context) {
             }
         }
 
-    suspend fun requestCode(email: String): String = request(
-        "/api/collections/lenden_owner/request-otp", "POST", JSONObject().put("email", email.trim()), guest = true
-    ).getString("otpId")
-
-    suspend fun confirmCode(otpId: String, code: String) {
-        val res = request("/api/collections/lenden_owner/auth-with-otp", "POST",
-            JSONObject().put("otpId", otpId).put("password", code), guest = true)
+    suspend fun signIn(email: String, password: String) {
+        val res = request("/api/collections/lenden_owner/auth-with-password", "POST",
+            JSONObject().put("identity", email.trim()).put("password", password), guest = true)
         saveToken(res.getString("token"))
     }
     suspend fun refreshToken() {

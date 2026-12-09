@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 data class LedgerUiState(
     val signedIn: Boolean = false, val loading: Boolean = false, val setup: Boolean = false,
-    val otpRequested: Boolean = false, val ledger: Ledger? = null,
+    val ledger: Ledger? = null,
     val message: String = "", val failure: Boolean = false
 )
 
@@ -20,7 +20,6 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     private val repository = LedgerRepository(application)
     private val mutable = MutableStateFlow(LedgerUiState(signedIn = repository.hasSession()))
     val state = mutable.asStateFlow()
-    private var otpId: String? = null
 
     init {
         if (mutable.value.signedIn) runAction { repository.refreshToken(); loadLedger() }
@@ -37,6 +36,8 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
                 if (error is LedgerApiError && (error.status == 401 || error.status == 403) && mutable.value.signedIn) {
                     signOut()
                     mutable.update { it.copy(message = "Sign in again.", failure = true) }
+                } else if (!mutable.value.signedIn && error is LedgerApiError && (error.status == 400 || error.status == 401)) {
+                    mutable.update { it.copy(message = "Email or password is incorrect.", failure = true) }
                 } else {
                     mutable.update { it.copy(message = "Something went wrong. Try again.", failure = true) }
                 }
@@ -57,18 +58,13 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun requestCode(email: String) = runAction {
-        otpId = repository.requestCode(email)
-        mutable.update { it.copy(otpRequested = true, message = "Check your email for the sign-in code.") }
-    }
-    fun confirmCode(code: String) = runAction {
-        val id = otpId ?: return@runAction
-        repository.confirmCode(id, code)
-        mutable.update { it.copy(signedIn = true, otpRequested = false) }
+    fun signIn(email: String, password: String, onSignedIn: () -> Unit) = runAction {
+        repository.signIn(email, password)
+        mutable.update { it.copy(signedIn = true) }
+        onSignedIn()
         loadLedger()
     }
-    fun resetCode() { otpId = null; mutable.update { it.copy(otpRequested = false, message = "") } }
-    fun signOut() { repository.signOut(); otpId = null; mutable.value = LedgerUiState() }
+    fun signOut() { repository.signOut(); mutable.value = LedgerUiState() }
     fun refresh() = runAction { loadLedger() }
     fun setStart(amount: Double, day: String) = runAction { repository.saveStart(amount, day); loadLedger() }
     fun saveExpense(entry: Entry, existing: Boolean, onSaved: () -> Unit) = runAction {
