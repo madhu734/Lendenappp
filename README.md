@@ -11,6 +11,6 @@ Use Android Studio with JDK 17, Gradle 9.3.1, Android SDK 36 and Android Build T
 
 ## Signed APKs
 
-Run **Signed Android APK** in GitHub Actions with a version such as 2.0.2, or push a matching version tag such as `v2.0.2`. The successful run publishes **Lenden-signed-APK** under Artifacts. The workflow checks the package ID, version and signing certificate before uploading.
+Run **Signed Android APK** in GitHub Actions with a version such as 2.0.3 to build an artifact for testing. A pushed version tag such as `v2.0.4` also publishes the verified APK to GitHub Releases. The website's [APK download](https://github.com/madhu734/Lendenappp/releases/latest/download/Lenden.apk) follows the latest release automatically.
 
 The workflow uses the repository secrets `LENDEN_SIGNING_KEY` and `LENDEN_SIGNING_PASSWORD`. Keep the same private key for updates. Android requires a one-time reinstall when moving from the historical repository debug APK to the signed release. The ledger lives in PocketBase and is available again after sign-in.
