@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/app_name" android:textColor="#E5F2DF" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/widget_add" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:background="@drawable/widget_action" android:gravity="center" android:minHeight="36dp"
+            android:paddingStart="10dp" android:paddingEnd="10dp" android:text="@string/widget_add_expense"
+            android:textColor="#18382B" android:textSize="14sp" android:textStyle="bold"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_numbers" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:visibility="gone">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_today"
+                android:textColor="#DDEBD8" android:textSize="12sp" />
+            <TextView android:id="@+id/widget_today" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_cash"
+                android:textColor="#DDEBD8" android:textSize="12sp" />
+            <TextView android:id="@+id/widget_cash" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/widget_extra" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="5dp" android:textColor="#DDEBD8" android:textSize="12sp" android:visibility="gone" />
+</LinearLayout>

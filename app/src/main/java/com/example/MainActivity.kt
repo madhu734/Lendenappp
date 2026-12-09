@@ -4,25 +4,30 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.ui.Modifier
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
 import com.example.ui.LedgerDashboard
-import com.example.ui.theme.MyApplicationTheme
+
+private val colors = lightColorScheme(
+    primary = Color(0xFF194F3B), onPrimary = Color.White, background = Color(0xFFF5F4EE),
+    surface = Color(0xFFFFFEFA), secondaryContainer = Color(0xFFE2EFE1)
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        setContent { MaterialTheme(colorScheme = colors) { LedgerDashboard() } }
+    }
+}
+
+class QuickEntryActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         setContent {
-            MyApplicationTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    // Set safe Status Bar / Gesture Pill Margin Inset Padding
-                    Scaffold(modifier = Modifier.padding(innerPadding)) { localPadding ->
-                        LedgerDashboard()
-                    }
-                }
+            MaterialTheme(colorScheme = colors) {
+                LedgerDashboard(quick = true, onClose = ::finish)
             }
         }
     }

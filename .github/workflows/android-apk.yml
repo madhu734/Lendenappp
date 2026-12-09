@@ -1,0 +1,75 @@
+name: Signed Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: APK version (major.minor.patch)
+        default: "2.0.0"
+        required: true
+        type: string
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_VERSION: "9.3.1"
+      GRADLE_SHA256: b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06
+      SIGNING_CERT_SHA256: 30615ac118766fb5187caf7a34a11a2174eda7f5e3041d29830789a1e1cce3f0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Set up Android SDK and Gradle
+        run: |
+          sdkmanager --licenses < <(printf "y\n%.0s" {1..20}) >/dev/null
+          sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0'
+          curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" -o "$RUNNER_TEMP/gradle.zip"
+          echo "$GRADLE_SHA256  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+      - name: Build and verify release
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          KEYSTORE_B64: ${{ secrets.LENDEN_SIGNING_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.LENDEN_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          version="$REQUESTED_VERSION"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version="${GITHUB_REF_NAME#v}"; fi
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
+            echo "Expected a version like 2.0.0."
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$version"
+          code=$((major*1000000 + minor*1000 + patch))
+          if (( code <= 0 )); then exit 1; fi
+          export KEYSTORE_PATH="$RUNNER_TEMP/lenden-release.p12"
+          export STORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          export KEY_PASSWORD="$STORE_PASSWORD"
+          umask 077
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH" && test -n "$STORE_PASSWORD"
+          "$RUNNER_TEMP/gradle-$GRADLE_VERSION/bin/gradle" --no-daemon :app:assembleRelease \
+            "-PlendenVersionName=$version" "-PlendenVersionCode=$code"
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          fingerprint="$("$tools/apksigner" verify --print-certs "$apk" | awk -F ': ' '/Signer #1 certificate SHA-256 digest/ {print $2}')"
+          test "$fingerprint" = "$SIGNING_CERT_SHA256"
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.aistudio.personalledger.qwfpxv' versionCode='$code' versionName='$version'"
+          mkdir -p dist
+          cp "$apk" "dist/Lenden-$version.apk"
+          sha256sum "dist/Lenden-$version.apk" > "dist/Lenden-$version.apk.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Lenden-signed-APK
+          path: dist/
+          if-no-files-found: error

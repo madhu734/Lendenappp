@@ -1,3 +1,9 @@
 <resources>
-    <string name="app_name">Madhu\'s Finance</string>
+    <string name="app_name">Lenden</string>
+    <string name="widget_description">View daily spending and cash balance, or add an expense.</string>
+    <string name="widget_add_expense">+ Expense</string>
+    <string name="widget_sign_in">Sign in</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_cash">Cash balance</string>
+    <string name="widget_detail">This month %1$s · Owed to you %2$s</string>
 </resources>

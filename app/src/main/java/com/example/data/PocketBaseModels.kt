@@ -1,89 +1,41 @@
 package com.example.data
 
-import com.squareup.moshi.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.roundToLong
 
-data class Envelope<T>(
-    @Json(name = "page") val page: Int,
-    @Json(name = "perPage") val perPage: Int,
-    @Json(name = "totalItems") val totalItems: Int,
-    @Json(name = "totalPages") val totalPages: Int,
-    @Json(name = "items") val items: List<T>
+val categories = linkedMapOf(
+    "food" to "Food", "transport" to "Transport", "shopping" to "Shopping",
+    "extra" to "Other", "income" to "Income"
 )
+val paymentMethods = linkedMapOf("Cash" to "Cash", "Bkash" to "bKash", "3rd party" to "Third party")
 
-data class Person(
-    @Json(name = "id") val id: String,
-    @Json(name = "name") val name: String,
-    @Json(name = "net_balance") val net_balance: Any? = null,
-    @Json(name = "photo") val photo: String? = null
+fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+    timeZone = TimeZone.getTimeZone("Asia/Dhaka")
+}.format(Date())
+
+fun money(cents: Long): String = (if (cents < 0) "−" else "") + "BDT " +
+    java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag("en-US")).apply {
+        maximumFractionDigits = 2
+    }.format(kotlin.math.abs(cents) / 100.0)
+
+fun Double.cents(): Long = (this * 100).roundToLong()
+
+data class Person(val id: String, val name: String, val opening: Double, val balance: Long)
+data class Entry(
+    val id: String, val amount: Double, val category: String, val note: String,
+    val day: String, val created: String, val personId: String = "", val method: String = ""
 ) {
-    val balance: Double
-        get() {
-            if (net_balance == null) return 0.0
-            if (net_balance is Number) return net_balance.toDouble()
-            if (net_balance is String) {
-                return net_balance.toDoubleOrNull() ?: 0.0
-            }
-            return 0.0
-        }
+    val debt get() = personId.isNotEmpty()
+    val addsCash get() = category == "income" || category == "Received"
 }
-
-data class Transaction(
-    @Json(name = "id") val id: String,
-    @Json(name = "amount") val amount: Any? = null,
-    @Json(name = "trx_type") val trx_type: String, // "Gave" or "Received"
-    @Json(name = "method") val method: String, // "Cash", "Bkash", or "3rd party"
-    @Json(name = "note") val note: String? = null,
-    @Json(name = "people_id") val people_id: Any? = null,
-    @Json(name = "person_id") val person_id: Any? = null,
-    @Json(name = "person") val person: Any? = null,
-    @Json(name = "created") val created: String? = null
+data class Ledger(
+    val startingCash: Double, val startDate: String, val people: List<Person>, val entries: List<Entry>
 ) {
-    val amountDouble: Double
-        get() {
-            if (amount == null) return 0.0
-            if (amount is Number) return amount.toDouble()
-            if (amount is String) {
-                return amount.toDoubleOrNull() ?: 0.0
-            }
-            return 0.0
-        }
-
-    val resolvedPersonId: String
-        get() = extractString(people_id) ?: extractString(person_id) ?: extractString(person) ?: ""
-
-    private fun extractString(value: Any?): String? {
-        if (value == null) return null
-        if (value is List<*>) {
-            val element = value.firstOrNull() ?: return null
-            return if (element is Map<*, *>) {
-                element["id"]?.toString()
-            } else {
-                element.toString()
-            }
-        }
-        val strValue = if (value is String) value else if (value is Map<*, *>) {
-            value["id"]?.toString()
-        } else {
-            value.toString()
-        }
-        return if (strValue.isNullOrBlank()) null else strValue
-    }
-}
-
-data class PersonalExpense(
-    @Json(name = "id") val id: String,
-    @Json(name = "amount") val amount: Any? = null,
-    @Json(name = "category") val category: String, // "income", "food", "transport", "shopping", "extra"
-    @Json(name = "note") val note: String? = null,
-    @Json(name = "created") val created: String? = null
-) {
-    val amountDouble: Double
-        get() {
-            if (amount == null) return 0.0
-            if (amount is Number) return amount.toDouble()
-            if (amount is String) {
-                return amount.toDoubleOrNull() ?: 0.0
-            }
-            return 0.0
-        }
+    val cash get() = startingCash.cents() + entries.sumOf { if (it.addsCash) it.amount.cents() else -it.amount.cents() }
+    val receivable get() = -people.filter { it.balance < 0 }.sumOf { it.balance }
+    val payable get() = people.filter { it.balance > 0 }.sumOf { it.balance }
+    fun spending(period: String) = entries.filter { !it.debt && !it.addsCash && it.day.startsWith(period) }.sumOf { it.amount.cents() }
 }
