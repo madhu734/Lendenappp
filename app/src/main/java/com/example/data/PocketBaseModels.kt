@@ -23,7 +23,7 @@ fun money(cents: Long): String = (if (cents < 0) "−" else "") + "BDT " +
 
 fun Double.cents(): Long = (this * 100).roundToLong()
 
-data class Person(val id: String, val name: String, val opening: Double, val balance: Long)
+data class Person(val id: String, val name: String, val opening: Double, val balance: Long, val photoUrl: String? = null)
 data class Entry(
     val id: String, val amount: Double, val category: String, val note: String,
     val day: String, val created: String, val personId: String = "", val method: String = ""

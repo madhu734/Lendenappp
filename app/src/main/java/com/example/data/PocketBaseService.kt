@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -112,9 +113,24 @@ class LedgerRepository(private val context: Context) {
         val expenses = async { all("personal_expenses").map(::expense) }
         val debts = async { all("transactions").map(::transaction) }
         val values = balances.await()
-        val people = contacts.await().map {
+        val contactRows = contacts.await()
+        val fileToken = if (contactRows.any { it.optString("photo").isNotEmpty() }) {
+            try { request("/api/files/token", "POST").getString("token") }
+            catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                null
+            }
+        } else null
+        val people = contactRows.map {
             val id = it.getString("id")
-            Person(id, it.getString("name"), it.optDouble("opening_balance", 0.0), values[id] ?: 0)
+            val filename = it.optString("photo")
+            val photo = if (fileToken != null && filename.isNotEmpty()) {
+                endpoint.toHttpUrl().newBuilder()
+                    .addPathSegments("api/files").addPathSegment(it.getString("collectionId"))
+                    .addPathSegment(id).addPathSegment(filename)
+                    .addQueryParameter("thumb", "80x80").addQueryParameter("token", fileToken).build().toString()
+            } else null
+            Person(id, it.getString("name"), it.optDouble("opening_balance", 0.0), values[id] ?: 0, photo)
         }
         val ledger = Ledger(
             settings.getDouble("opening_cash"), settings.getString("start_date").take(10),

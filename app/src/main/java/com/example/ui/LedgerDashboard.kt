@@ -3,19 +3,26 @@ package com.example.ui
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.example.data.*
 import kotlinx.coroutines.delay
 
@@ -225,9 +232,19 @@ private fun PeopleScreen(ledger: Ledger, state: LedgerUiState, model: LedgerView
     OutlinedTextField(query, { query = it }, label = { Text("Find a contact") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     ledger.people.filter { it.name.contains(query.trim(), true) }.forEach { person ->
         OutlinedCard(onClick = { selectedId = person.id; action = "details" }, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp)) {
-                Text(person.name, style = MaterialTheme.typography.titleMedium)
-                Text(balanceLabel(person))
+            Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                person.photoUrl?.let { url ->
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current).data(url)
+                            .memoryCachePolicy(CachePolicy.DISABLED).diskCachePolicy(CachePolicy.DISABLED).build(),
+                        contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(40.dp).clip(CircleShape)
+                    )
+                }
+                Column {
+                    Text(person.name, style = MaterialTheme.typography.titleMedium)
+                    Text(balanceLabel(person))
+                }
             }
         }
     }
