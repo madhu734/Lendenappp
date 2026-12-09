@@ -28,9 +28,11 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
-      - name: Set up Android SDK and Gradle
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          cmdline-tools-version: "15859902"
+      - name: Install Android platform and Gradle
         run: |
-          sdkmanager --licenses < <(printf "y\n%.0s" {1..20}) >/dev/null
           sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0'
           curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" -o "$RUNNER_TEMP/gradle.zip"
           echo "$GRADLE_SHA256  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
