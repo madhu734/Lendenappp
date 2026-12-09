@@ -1,21 +1,16 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Lenden for Android
 
-# Run and deploy your AI Studio app
+Lenden is a personal expense and debt ledger. Sign in with the same owner email you use on the [Lenden website](https://lenden.tmadhu.me). The resizable Lenden home-screen widget shows a summary and opens Quick Entry when you tap **+ Expense**.
 
-This contains everything you need to run your app locally.
+## Local builds
 
-View your app in AI Studio: https://ai.studio/apps/267cf129-b014-4649-b6ff-b6517c4c5d94
+Use Android Studio with JDK 17, Gradle 9.3.1, Android SDK 36 and Android Build Tools 36.0.0. The app runs on Android 7.0 and later. No local API key is needed.
 
-## Run Locally
+- Build a debug APK with `gradle :app:assembleDebug`.
+- Run the local tests with `gradle :app:testDebugUnitTest`.
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+## Signed APKs
 
+Run **Signed Android APK** in GitHub Actions with a version such as 2.0.2, or push a matching version tag such as `v2.0.2`. The successful run publishes **Lenden-signed-APK** under Artifacts. The workflow checks the package ID, version and signing certificate before uploading.
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
+The workflow uses the repository secrets `LENDEN_SIGNING_KEY` and `LENDEN_SIGNING_PASSWORD`. Keep the same private key for updates. Android requires a one-time reinstall when moving from the historical repository debug APK to the signed release. The ledger lives in PocketBase and is available again after sign-in.
