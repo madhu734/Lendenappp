@@ -66,11 +66,16 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     }
     fun signOut() { repository.signOut(); mutable.value = LedgerUiState() }
     fun refresh() = runAction { loadLedger() }
-    fun setStart(amount: Double, day: String) = runAction { repository.saveStart(amount, day); loadLedger() }
+    fun setStart(amount: Double) = runAction { repository.saveStart(amount); loadLedger() }
     fun saveExpense(entry: Entry, existing: Boolean, onSaved: () -> Unit) = runAction {
         repository.saveEntry(entry, existing)
         reportSaved("Entry saved.")
         onSaved()
+    }
+    fun deleteEntry(entry: Entry, onDeleted: () -> Unit) = runAction {
+        repository.deleteEntry(entry)
+        reportSaved("Entry deleted.")
+        onDeleted()
     }
     fun addPerson(name: String, onSaved: () -> Unit) = runAction {
         repository.addPerson(name)

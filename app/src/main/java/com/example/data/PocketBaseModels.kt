@@ -12,9 +12,15 @@ val categories = linkedMapOf(
 )
 val paymentMethods = linkedMapOf("Cash" to "Cash", "Bkash" to "bKash", "3rd party" to "Third party")
 
-fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+private fun dhakaFormat(pattern: String) = SimpleDateFormat(pattern, Locale.US).apply {
     timeZone = TimeZone.getTimeZone("Asia/Dhaka")
-}.format(Date())
+}
+fun today(): String = dhakaFormat("yyyy-MM-dd").format(Date())
+
+fun serverTimestamp(value: String): Date =
+    SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS'Z'", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }.parse(value.replace('T', ' '))!!
 
 fun money(cents: Long): String = (if (cents < 0) "−" else "") + "BDT " +
     java.text.NumberFormat.getNumberInstance(Locale.forLanguageTag("en-US")).apply {
@@ -26,13 +32,15 @@ fun Double.cents(): Long = (this * 100).roundToLong()
 data class Person(val id: String, val name: String, val opening: Double, val balance: Long, val photoUrl: String? = null)
 data class Entry(
     val id: String, val amount: Double, val category: String, val note: String,
-    val day: String, val created: String, val personId: String = "", val method: String = ""
+    val created: Date?, val personId: String = "", val method: String = ""
 ) {
+    val day = created?.let { dhakaFormat("yyyy-MM-dd").format(it) }.orEmpty()
+    val timeLabel = created?.let { dhakaFormat("MMM d, yyyy · h:mm a").format(it) }.orEmpty()
     val debt get() = personId.isNotEmpty()
     val addsCash get() = category == "income" || category == "Received"
 }
 data class Ledger(
-    val startingCash: Double, val startDate: String, val people: List<Person>, val entries: List<Entry>
+    val startingCash: Double, val people: List<Person>, val entries: List<Entry>
 ) {
     val cash get() = startingCash.cents() + entries.sumOf { if (it.addsCash) it.amount.cents() else -it.amount.cents() }
     val receivable get() = -people.filter { it.balance < 0 }.sumOf { it.balance }

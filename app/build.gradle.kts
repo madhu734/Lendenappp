@@ -14,8 +14,8 @@ android {
     applicationId = "com.aistudio.personalledger.qwfpxv"
     minSdk = 24
     targetSdk = 36
-    versionCode = providers.gradleProperty("lendenVersionCode").orElse("2000003").get().toInt()
-    versionName = providers.gradleProperty("lendenVersionName").orElse("2.0.3").get()
+    versionCode = providers.gradleProperty("lendenVersionCode").orElse("2001000").get().toInt()
+    versionName = providers.gradleProperty("lendenVersionName").orElse("2.1.0").get()
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

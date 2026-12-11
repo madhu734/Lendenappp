@@ -5,5 +5,5 @@
     <string name="widget_sign_in">Sign in</string>
     <string name="widget_today">Today</string>
     <string name="widget_cash">Cash balance</string>
-    <string name="widget_detail">This month %1$s · Owed to you %2$s</string>
+    <string name="widget_detail">This month %1$s · To collect %2$s</string>
 </resources>

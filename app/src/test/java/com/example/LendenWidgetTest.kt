@@ -8,7 +8,7 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.Entry
 import com.example.data.Ledger
-import com.example.data.today
+import java.util.Date
 import com.example.widget.LendenWidget
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -26,10 +26,9 @@ class LendenWidgetTest {
         val manager = AppWidgetManager.getInstance(app)
         val host = shadowOf(manager)
         val id = host.createWidget(LendenWidget::class.java, R.layout.lenden_widget)
-        val day = today()
-        val expense = Entry("test", 80.0, "food", "", day, day)
+        val expense = Entry("test", 80.0, "food", "", Date())
         val expiry = System.currentTimeMillis() / 1000 + 300
-        LendenWidget.publish(app, Ledger(1000.0, day, emptyList(), listOf(expense)), expiry)
+        LendenWidget.publish(app, Ledger(1000.0, emptyList(), listOf(expense)), expiry)
 
         var view = host.getViewFor(id)
         assertEquals("BDT 80", view.findViewById<TextView>(R.id.widget_today).text.toString())

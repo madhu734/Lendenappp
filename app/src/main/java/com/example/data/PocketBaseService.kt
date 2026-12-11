@@ -129,22 +129,21 @@ class LedgerRepository(private val context: Context) {
             Person(id, it.getString("name"), it.optDouble("opening_balance", 0.0), values[id] ?: 0, photo)
         }
         val ledger = Ledger(
-            settings.getDouble("opening_cash"), settings.getString("start_date").take(10),
-            people, (expenses.await() + debts.await()).sortedWith(compareByDescending<Entry> { it.day }.thenByDescending { it.created })
+            settings.getDouble("opening_cash"),
+            people, (expenses.await() + debts.await()).sortedByDescending { it.created }
         )
         val activeToken = token() ?: throw LedgerApiError(401)
         LendenWidget.publish(context, ledger, expiration(activeToken))
         ledger
     }
 
-    private fun date(row: JSONObject) = row.optString("entry_date").ifEmpty { row.getString("created") }.take(10)
     private fun expense(row: JSONObject) = Entry(
         row.getString("id"), row.getDouble("amount"), row.getString("category").let { if (it == "shoping") "shopping" else it },
-        row.optString("note"), date(row), row.getString("created")
+        row.optString("note"), serverTimestamp(row.getString("created"))
     )
     private fun transaction(row: JSONObject) = Entry(
         row.getString("id"), row.getDouble("amount"), row.getString("trx_type"), row.optString("note"),
-        date(row), row.getString("created"), row.getString("people_id"), row.optString("method")
+        serverTimestamp(row.getString("created")), row.getString("people_id"), row.optString("method")
     )
 
     private suspend fun save(collection: String, id: String, existing: Boolean, body: JSONObject) {
@@ -162,12 +161,12 @@ class LedgerRepository(private val context: Context) {
             }
         }
     }
-    suspend fun saveStart(cash: Double, date: String) {
+    suspend fun saveStart(cash: Double) {
         save("lenden_settings", "currentbaseline", false,
-            JSONObject().put("opening_cash", cash).put("start_date", storedDate(date)))
+            JSONObject().put("opening_cash", cash).put("start_date", today() + " 12:00:00.000Z"))
     }
     suspend fun saveEntry(entry: Entry, existing: Boolean) {
-        val body = JSONObject().put("amount", entry.amount).put("note", entry.note).put("entry_date", storedDate(entry.day))
+        val body = JSONObject().put("amount", entry.amount).put("note", entry.note)
         if (entry.debt) {
             body.put("people_id", entry.personId).put("trx_type", entry.category).put("method", entry.method)
             save("transactions", entry.id, existing, body)
@@ -176,10 +175,14 @@ class LedgerRepository(private val context: Context) {
             save("personal_expenses", entry.id, existing, body)
         }
     }
+    suspend fun deleteEntry(entry: Entry) {
+        val collection = if (entry.debt) "transactions" else "personal_expenses"
+        try { request(records(collection, entry.id), "DELETE") }
+        catch (error: LedgerApiError) { if (error.status != 404) throw error }
+    }
     suspend fun addPerson(name: String) = request(records("people"), "POST", JSONObject().put("name", name))
     suspend fun saveOpening(person: Person, balance: Double) =
         request(records("people", person.id), "PATCH", JSONObject().put("opening_balance", balance))
-    private fun storedDate(date: String) = "$date 12:00:00.000Z"
 }
 
 fun entryId(): String = UUID.randomUUID().toString().replace("-", "").take(15)
