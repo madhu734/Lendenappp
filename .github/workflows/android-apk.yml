@@ -5,7 +5,7 @@ on:
     inputs:
       version:
         description: APK version (major.minor.patch)
-        default: "2.0.0"
+        default: "2.2.0"
         required: true
         type: string
   push:
@@ -60,7 +60,7 @@ jobs:
           trap 'rm -f "$KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH" && test -n "$STORE_PASSWORD"
-          "$RUNNER_TEMP/gradle-$GRADLE_VERSION/bin/gradle" --no-daemon :app:assembleRelease \
+          "$RUNNER_TEMP/gradle-$GRADLE_VERSION/bin/gradle" --no-daemon :app:testDebugUnitTest :app:assembleRelease --max-workers=2 \
             "-PlendenVersionName=$version" "-PlendenVersionCode=$code"
           apk=app/build/outputs/apk/release/app-release.apk
           tools="$ANDROID_HOME/build-tools/36.0.0"

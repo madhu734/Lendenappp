@@ -90,11 +90,11 @@ class LedgerRepository(private val context: Context) {
         saveToken(res.getString("token"))
     }
 
-    private suspend fun all(collection: String, sort: String = "id"): List<JSONObject> {
+    private suspend fun all(collection: String, fields: String, sort: String = "id"): List<JSONObject> {
         val list = mutableListOf<JSONObject>()
         var page = 1
         do {
-            val response = request(records(collection) + "?page=$page&perPage=150&sort=$sort")
+            val response = request(records(collection) + "?page=$page&perPage=150&sort=$sort&fields=$fields")
             val rows = response.getJSONArray("items")
             for (index in 0 until rows.length()) list.add(rows.getJSONObject(index))
             page++
@@ -104,10 +104,10 @@ class LedgerRepository(private val context: Context) {
     suspend fun load(): Ledger? = coroutineScope {
         val settings = try { request(records("lenden_settings", "currentbaseline")) }
         catch (error: LedgerApiError) { if (error.status == 404) return@coroutineScope null else throw error }
-        val contacts = async { all("people", "name") }
-        val balances = async { all("lenden_balances").associate { it.getString("id") to it.getDouble("balance").cents() } }
-        val expenses = async { all("personal_expenses").map(::expense) }
-        val debts = async { all("transactions").map(::transaction) }
+        val contacts = async { all("people", "id,collectionId,name,opening_balance,photo", "name,id") }
+        val balances = async { all("lenden_balances", "id,balance").associate { it.getString("id") to it.getDouble("balance").cents() } }
+        val expenses = async { all("personal_expenses", "id,amount,category,note,created").map(::expense) }
+        val debts = async { all("transactions", "id,amount,trx_type,note,created,people_id,method").map(::transaction) }
         val values = balances.await()
         val contactRows = contacts.await()
         val fileToken = if (contactRows.any { it.optString("photo").isNotEmpty() }) {

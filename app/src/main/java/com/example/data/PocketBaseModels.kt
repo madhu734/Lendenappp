@@ -29,6 +29,12 @@ fun money(cents: Long): String = (if (cents < 0) "−" else "") + "BDT " +
 
 fun Double.cents(): Long = (this * 100).roundToLong()
 
+internal fun parseAmount(text: String, allowZero: Boolean = false): Double? {
+    val raw = text.trim().map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
+    if (!Regex("""(?:[0-9]{1,12}(?:[.][0-9]{0,2})?|[.][0-9]{1,2})""").matches(raw)) return null
+    return raw.toDoubleOrNull()?.takeIf { it > 0.0 || allowZero }
+}
+
 data class Person(val id: String, val name: String, val opening: Double, val balance: Long, val photoUrl: String? = null)
 data class Entry(
     val id: String, val amount: Double, val category: String, val note: String,
@@ -42,8 +48,9 @@ data class Entry(
 data class Ledger(
     val startingCash: Double, val people: List<Person>, val entries: List<Entry>
 ) {
-    val cash get() = startingCash.cents() + entries.sumOf { if (it.addsCash) it.amount.cents() else -it.amount.cents() }
-    val receivable get() = -people.filter { it.balance < 0 }.sumOf { it.balance }
-    val payable get() = people.filter { it.balance > 0 }.sumOf { it.balance }
-    fun spending(period: String) = entries.filter { !it.debt && !it.addsCash && it.day.startsWith(period) }.sumOf { it.amount.cents() }
+    val cash = startingCash.cents() + entries.sumOf { if (it.addsCash) it.amount.cents() else -it.amount.cents() }
+    val receivable = -people.filter { it.balance < 0 }.sumOf { it.balance }
+    val payable = people.filter { it.balance > 0 }.sumOf { it.balance }
+    val contactsById = people.associateBy(Person::id)
+    fun spending(period: String) = entries.asSequence().filter { !it.debt && !it.addsCash && it.day.startsWith(period) }.sumOf { it.amount.cents() }
 }

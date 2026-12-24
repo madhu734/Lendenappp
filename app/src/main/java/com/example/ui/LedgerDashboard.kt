@@ -85,7 +85,16 @@ fun LedgerDashboard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(44.dp)
                     .clip(MaterialTheme.shapes.medium).background(Color(0xFF183B33)))
-                Text("Lenden", style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif)
+                Text("Lenden", style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
+                if (state.signedIn) {
+                    IconButton(onClick = viewModel::refresh, enabled = !state.loading) { Icon(Icons.Rounded.Refresh, "Refresh") }
+                    var signOut by remember { mutableStateOf(false) }
+                    IconButton(onClick = { signOut = true }, enabled = !state.loading) { Icon(Icons.Rounded.Logout, "Sign out") }
+                    if (signOut) AlertDialog(onDismissRequest = { signOut = false }, title = { Text("Sign out of Lenden?") },
+                        text = { Text("This clears the widget on this device. Your ledger stays on the server.") },
+                        confirmButton = { TextButton(enabled = !state.loading, onClick = { signOut = false; screen = 0; viewModel.signOut() }) { Text("Sign out") } },
+                        dismissButton = { TextButton(onClick = { signOut = false }) { Text("Cancel") } })
+                }
             }
             LedgerStatus(state)
             when {
@@ -139,7 +148,7 @@ private fun SignIn(state: LedgerUiState, viewModel: LedgerViewModel) {
 @Composable
 private fun SetupForm(state: LedgerUiState, viewModel: LedgerViewModel) {
     var amount by rememberSaveable { mutableStateOf("") }
-    val validAmount = amount.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val validAmount = parseAmount(amount, allowZero = true)
     Text("Enter the cash you have on hand.")
     AmountField(amount, { amount = it })
     Button(enabled = validAmount != null && !state.loading, onClick = { validAmount?.let { viewModel.setStart(it) } }) {
@@ -149,7 +158,9 @@ private fun SetupForm(state: LedgerUiState, viewModel: LedgerViewModel) {
 
 @Composable
 private fun AmountField(value: String, changed: (String) -> Unit, modifier: Modifier = Modifier) {
-    OutlinedTextField(value, changed, label = { Text("Amount") }, prefix = { Text("BDT ") }, singleLine = true,
+    OutlinedTextField(value, changed, isError = value.isNotBlank() && parseAmount(value, true) == null,
+        supportingText = if (value.isNotBlank() && parseAmount(value, true) == null) { { Text("Use up to 12 digits and two decimal places.") } } else null,
+        label = { Text("Amount") }, prefix = { Text("BDT ") }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = modifier.fillMaxWidth())
 }
 
@@ -191,7 +202,7 @@ private fun EntryForm(
     }
     if (debt) Choice("Method", method, paymentMethods) { method = it }
     OutlinedTextField(note, { note = it.take(300) }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    val valid = amount.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.01 }
+    val valid = parseAmount(amount)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(modifier = Modifier.weight(1f), enabled = !loading && valid != null, onClick = {
             val value = valid ?: return@Button
@@ -302,7 +313,7 @@ private fun PeopleScreen(ledger: Ledger, state: LedgerUiState, model: LedgerView
                         var direction by rememberSaveable { mutableStateOf(if (selected.opening > 0) "pay" else "receive") }
                         Choice("Opening balance", direction, linkedMapOf("receive" to "To collect", "pay" to "To pay")) { direction = it }
                         AmountField(value, { value = it })
-                        val amount = value.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+                        val amount = parseAmount(value, allowZero = true)
                         Button(enabled = amount != null && !state.loading, onClick = {
                             amount?.let { model.saveOpening(selected, if (direction == "receive") -it else it) { action = "details" } }
                         }) { Text("Save") }
@@ -341,8 +352,9 @@ private fun BalanceTotals(ledger: Ledger) {
 private fun EntryList(entries: List<Entry>, ledger: Ledger, state: LedgerUiState, model: LedgerViewModel) {
     var editing by remember { mutableStateOf<Entry?>(null) }
     if (entries.isEmpty()) Text("No entries yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    entries.forEach { entry ->
-        val title = if (entry.debt) ledger.people.find { it.id == entry.personId }?.name ?: "Contact" else categories[entry.category] ?: "Other"
+    var limit by rememberSaveable(entries.firstOrNull()?.id, entries.size) { mutableIntStateOf(30) }
+    entries.take(limit).forEach { entry ->
+        val title = if (entry.debt) ledger.contactsById[entry.personId]?.name ?: "Contact" else categories[entry.category] ?: "Other"
         val color = categoryColor(entry.category)
         OutlinedCard(onClick = { editing = entry }, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -358,6 +370,9 @@ private fun EntryList(entries: List<Entry>, ledger: Ledger, state: LedgerUiState
                 Icon(Icons.Rounded.Edit, "Edit entry", Modifier.size(17.dp))
             }
         }
+    }
+    if (entries.size > limit) OutlinedButton(onClick = { limit += 30 }, modifier = Modifier.fillMaxWidth()) {
+        Text("Show more (" + (entries.size - limit) + " remaining)")
     }
     editing?.let { entry ->
         EntryEditor(entry, state, close = { editing = null },
@@ -427,5 +442,17 @@ private fun HistoryScreen(ledger: Ledger, state: LedgerUiState, viewModel: Ledge
         }
     }
     Text("Entries", style = MaterialTheme.typography.titleLarge)
-    EntryList(shown, ledger, state, viewModel)
+    var query by rememberSaveable(month) { mutableStateOf("") }
+    OutlinedTextField(query, { query = it }, label = { Text("Search this month") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(), trailingIcon = {
+            if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear search") }
+        })
+    val term = query.trim()
+    val filtered = if (term.isEmpty()) shown else shown.filter { item ->
+        listOf(item.note, item.method, categories[item.category] ?: item.category,
+            ledger.contactsById[item.personId]?.name.orEmpty(), item.amount.toString())
+            .any { it.contains(term, ignoreCase = true) }
+    }
+    if (term.isNotEmpty()) Text(filtered.size.toString() + " matches · Totals cover the whole month")
+    EntryList(filtered, ledger, state, viewModel)
 }
