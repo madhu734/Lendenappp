@@ -16,3 +16,6 @@
 local.properties
 .env
 debug.keystore
+
+# Keep APK downloads in GitHub Releases
+*.apk
